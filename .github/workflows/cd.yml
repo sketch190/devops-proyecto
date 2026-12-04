@@ -49,8 +49,8 @@ jobs:
           helm upgrade --install devops-app helm/devops-app \
             --namespace staging \
             --create-namespace \
-            --set image.repository=${{ secrets.DOCKERHUB_USERNAME }}/devops-app \
-            --set image.tag=${{ github.sha }} \
+            --set image.repository=${{ secrets.ACR_LOGIN_SERVER }}/devops-app \
+            --set image.tag=${{ github.event.workflow_run.head_sha }} \
             --wait --timeout 5m
 
   deploy-production:
