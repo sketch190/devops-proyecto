@@ -58,16 +58,39 @@ jobs:
     needs: deploy-staging
     runs-on: ubuntu-latest
     environment: production
-
     steps:
       - uses: actions/checkout@v4
-
-      - name: Simular deploy en Producción
-        run: |
-          echo "========================================="
-          echo "  DEPLOY A PRODUCCIÓN"
-          echo "  Versión: ${{ github.sha }}"
-          echo "  Ambiente: ${{ vars.APP_ENV }}"
-          echo "  Réplicas: ${{ vars.REPLICA_COUNT }}"
-          echo "========================================="
-          echo "Deploy completado exitosamente en producción"
+      - uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - run: |
+          az aks get-credentials \
+            --resource-group rg-staging-devops \
+            --name aks-staging-devops
+      - run: |
+          helm upgrade --install devops-app helm/devops-app \
+            --namespace production --create-namespace \
+            --set image.repository=${{ secrets.ACR_LOGIN_SERVER }}/devops-app \
+            --set image.tag=${{ github.event.workflow_run.head_sha }} \
+            --set replicaCount=2 \
+            --wait --timeout 5m
+        name: Helm deploy Production
+  
+  #deploy-production:
+  #  name: Deploy → Production
+  #  needs: deploy-staging
+  #  runs-on: ubuntu-latest
+  #  environment: production
+  #
+  #  steps:
+  #    - uses: actions/checkout@v4
+  #
+  #    - name: Simular deploy en Producción
+  #      run: |
+  #        echo "========================================="
+  #        echo "  DEPLOY A PRODUCCIÓN"
+  #        echo "  Versión: ${{ github.sha }}"
+  #        echo "  Ambiente: ${{ vars.APP_ENV }}"
+  #        echo "  Réplicas: ${{ vars.REPLICA_COUNT }}"
+  #        echo "========================================="
+  #        echo "Deploy completado exitosamente en producción"
